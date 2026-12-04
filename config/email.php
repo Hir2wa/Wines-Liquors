@@ -2,16 +2,40 @@
 /**
  * Email Configuration
  * Settings for PHPMailer email functionality
+ *
+ * SMTP credentials are read from environment variables. Never commit them.
+ * - Production (Railway): set SMTP_USERNAME and SMTP_PASSWORD in the service's variables.
+ * - Local development: copy .env.example to .env and fill it in (.env is git-ignored).
  */
+
+// Load a local .env file for development. Variables already set in the
+// environment take precedence. Wrapped in a closure so no variables leak into
+// the scope of the code that requires this file.
+(function () {
+    $envFile = __DIR__ . '/../.env';
+    if (!is_readable($envFile)) {
+        return;
+    }
+    foreach (file($envFile, FILE_IGNORE_NEW_LINES) as $line) {
+        $line = trim($line);
+        if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) {
+            continue;
+        }
+        [$key, $value] = array_map('trim', explode('=', $line, 2));
+        if ($key !== '' && getenv($key) === false) {
+            putenv($key . '=' . trim($value, "\"'"));
+        }
+    }
+})();
 
 return [
     'smtp' => [
-        'host' => 'smtp.gmail.com',
-        'port' => 587,
+        'host' => getenv('SMTP_HOST') ?: 'smtp.gmail.com',
+        'port' => (int) (getenv('SMTP_PORT') ?: 587),
         'encryption' => 'tls',
-        'username' => 'alainfabricehirwa@gmail.com',
-        'password' => 'uhpr zzwy dmrl canu',
-        'from_email' => 'alainfabricehirwa@gmail.com',
+        'username' => getenv('SMTP_USERNAME') ?: '',
+        'password' => getenv('SMTP_PASSWORD') ?: '',
+        'from_email' => getenv('SMTP_FROM_EMAIL') ?: (getenv('SMTP_USERNAME') ?: ''),
         'from_name' => 'NELVINTO Liquors store'
     ],
     
